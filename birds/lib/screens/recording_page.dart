@@ -820,7 +820,7 @@ class _RecordingPageState extends State<RecordingPage> {
                       const SizedBox(height: 24),
                       const CircularProgressIndicator(),
                       const SizedBox(height: 12),
-                      const Text('Uploading and analyzing audio...'),
+                      const Text('Enhancing, uploading, and analyzing audio...'),
                     ],
                     ],
                     if (recordingResult != null) ...[

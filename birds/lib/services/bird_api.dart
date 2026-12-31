@@ -6,6 +6,9 @@ import 'package:http/http.dart' as http;
 import '../models/sound.dart';
 import '../models/bird.dart';
 import '../config/api_config.dart';
+import 'audio_preprocessor.dart';
+import 'recording_file_bytes_stub.dart'
+    if (dart.library.io) 'recording_file_bytes_io.dart';
 
 class BirdApi {
   static const String baseUrl = ApiConfig.baseUrl;
@@ -63,6 +66,13 @@ class BirdApi {
         .toList();
   }
 
+  String _extractFilename(String path) {
+    final normalized = path.replaceAll('\\', '/');
+    final lastSlash = normalized.lastIndexOf('/');
+    final name = lastSlash >= 0 ? normalized.substring(lastSlash + 1) : normalized;
+    return name.isNotEmpty ? name : 'bird_recording.wav';
+  }
+
   Future<Map<String, dynamic>> uploadRecording(
     String filePath, {
     String? location,
@@ -80,11 +90,26 @@ class BirdApi {
         throw Exception('Could not read recorded audio');
       }
 
+      final processedBytes = await AudioPreprocessor.processAsync(
+        audioResponse.bodyBytes,
+      );
+
       request.files.add(
         http.MultipartFile.fromBytes(
           'file',
-          audioResponse.bodyBytes,
+          processedBytes,
           filename: 'bird_recording.wav',
+        ),
+      );
+    } else if (filePath.toLowerCase().endsWith('.wav')) {
+      final rawBytes = await readLocalFileBytes(filePath);
+      final processedBytes = await AudioPreprocessor.processAsync(rawBytes);
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          processedBytes,
+          filename: _extractFilename(filePath),
         ),
       );
     } else {
